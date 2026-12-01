@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Real Pentablock in 3D</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+body { margin: 0; font-family: sans-serif; }
+#plot { width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<div id="plot"></div>
+
+<script>
+const traces = [];
+
+// Boundary function:
+// |a| = (1-p + sqrt((1+p)^2-s^2))/2
+
+// Two curved faces
+const n = 80;
+const u = Array.from({length:n},(_,i)=>-1+2*i/(n-1));
+const v = Array.from({length:n},(_,i)=>-1+2*i/(n-1));
+
+for (const sign of [1,-1]) {
+let x=[], y=[], z=[];
+for (let j=0;j<n;j++) {
+let X=[],Y=[],Z=[];
+let p=-1+2*j/(n-1);
+for (let i=0;i<n;i++) {
+let s=v[i]*(1+p);
+let k=(1-p+Math.sqrt(Math.max(0,(1+p)**2-s**2)))/2;
+X.push(sign*k);
+Y.push(s);
+Z.push(p);
+}
+x.push(X); y.push(Y); z.push(Z);
+}
+traces.push({
+type:"surface", x:x, y:y, z:z,
+opacity:0.85, showscale:false,
+colorscale:[[0,"#8060b8"],[1,"#8060b8"]],
+name:"Curved face"
+});
+}
+
+// Two triangular faces: s = ±(1+p)
+for (const sign of [-1,1]) {
+let x=[],y=[],z=[];
+for(let j=0;j<n;j++){
+let X=[],Y=[],Z=[];
+let p=-1+2*j/(n-1);
+for(let i=0;i<n;i++){
+let w=-1+2*i/(n-1);
+X.push(w*(1-p)/2);
+Y.push(sign*(1+p));
+Z.push(p);
+}
+x.push(X); y.push(Y); z.push(Z);
+}
+traces.push({
+type:"surface",x:x,y:y,z:z,
+opacity:0.9,showscale:false,
+colorscale:[[0,"#4b9bb5"],[1,"#4b9bb5"]],
+name:"Triangular face"
+});
+}
+
+// Elliptical face: p=1, a²+s²/4 <= 1
+let x=[],y=[],z=[];
+for(let r=0;r<=1;r+=0.025){
+let X=[],Y=[],Z=[];
+for(let t=0;t<=2*Math.PI+0.01;t+=0.06){
+X.push(r*Math.cos(t));
+Y.push(2*r*Math.sin(t));
+Z.push(1);
+}
+x.push(X); y.push(Y); z.push(Z);
+}
+traces.push({
+type:"surface",x:x,y:y,z:z,
+opacity:0.95,showscale:false,
+colorscale:[[0,"#e6a34a"],[1,"#e6a34a"]],
+name:"Elliptical face"
+});
+
+// Four extreme points
+traces.push({
+type:"scatter3d",
+mode:"markers+text",
+x:[0,0,1,-1],
+y:[2,-2,0,0],
+z:[1,1,-1,-1],
+text:["(0,2,1)","(0,-2,1)","(1,0,-1)","(-1,0,-1)"],
+textposition:"top center",
+marker:{size:4,color:"black"},
+name:"Extreme points"
+});
+
+const layout = {
+title:"Real Pentablock P ∩ R³",
+scene:{
+xaxis:{title:"a",range:[-1.2,1.2]},
+yaxis:{title:"s",range:[-2.3,2.3]},
+zaxis:{title:"p",range:[-1.15,1.15]},
+aspectmode:"manual",
+aspectratio:{x:1,y:1.8,z:1},
+camera:{eye:{x:1.6,y:1.8,z:1.35}}
+},
+margin:{l:0,r:0,t:50,b:0}
+};
+
+Plotly.newPlot("plot",traces,layout,{responsive:true});
+</script>
+</body>
+</html>

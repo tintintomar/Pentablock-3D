@@ -113,5 +113,73 @@ margin:{l:0,r:0,t:50,b:0}
 
 Plotly.newPlot("plot",traces,layout,{responsive:true});
 </script>
+
+<div id="view-count" style="
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  z-index: 1000;
+  background: rgba(0,0,0,0.75);
+  color: white;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+">
+  Views: loading...
+</div>
+
+<script type="module">
+  import { initializeApp } from
+    "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+  import {
+    getFirestore,
+    doc,
+    runTransaction,
+    onSnapshot
+  } from
+    "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBhh_7D2cGDenhzYAPrazNUyu_3642uuVM",
+    authDomain: "pentablock-views.firebaseapp.com",
+    projectId: "pentablock-views",
+    storageBucket: "pentablock-views.firebasestorage.app",
+    messagingSenderId: "79274491939",
+    appId: "1:79274491939:web:91053cc356b63494027196"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const counterRef = doc(db, "Statistics", "Pentablock");
+  const counterElement = document.getElementById("view-count");
+
+  onSnapshot(counterRef, (snapshot) => {
+    if (snapshot.exists()) {
+      counterElement.textContent =
+        "Views: " + snapshot.data().Views.toLocaleString();
+    }
+  });
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(counterRef);
+
+      if (!snapshot.exists()) {
+        throw new Error("Counter document not found.");
+      }
+
+      const currentViews = snapshot.data().Views || 0;
+
+      transaction.update(counterRef, {
+        Views: currentViews + 1
+      });
+    });
+  } catch (error) {
+    console.error("Could not update view counter:", error);
+  }
+</script>
 </body>
 </html>
